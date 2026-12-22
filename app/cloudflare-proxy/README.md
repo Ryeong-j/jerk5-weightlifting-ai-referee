@@ -2,7 +2,7 @@
 
 ## 고정 URL
 
-**https://weightlifting-referee.pages.dev**
+`https://<PAGES_PROJECT_NAME>.pages.dev` (`PAGES_PROJECT_NAME`은 `.env` 값)
 
 이 URL 은 PC 재부팅과 무관하게 영원히 같음. 사용자에게 알려줘야 할 건 이 한 줄뿐.
 
@@ -10,7 +10,7 @@
 
 ```
 [사용자 브라우저]
-    → https://weightlifting-referee.pages.dev (고정)
+    → https://<PAGES_PROJECT_NAME>.pages.dev (고정)
         → Cloudflare Pages Function (functions/[[path]].js)
             → KV "current_url" 조회
                 → https://<random>.trycloudflare.com (PC 켤 때마다 새로 받음)
@@ -43,7 +43,7 @@
 |---|---|
 | Cloudflare Account | `<your-cloudflare-account>` |
 | Account ID | `.env` 의 `CLOUDFLARE_ACCOUNT_ID` |
-| Pages 프로젝트 | weightlifting-referee |
+| Pages 프로젝트 | `.env` 의 `PAGES_PROJECT_NAME` |
 | KV namespace | TUNNEL_KV (id = `.env` 의 `TUNNEL_KV_NAMESPACE_ID`) |
 | API 토큰 | `.env` 의 `CLOUDFLARE_API_TOKEN` (Edit Cloudflare Workers 템플릿) |
 
@@ -55,7 +55,7 @@
 $env:CLOUDFLARE_API_TOKEN = "<.env 의 토큰>"
 $env:CLOUDFLARE_ACCOUNT_ID = "<.env 의 account id>"
 cd cloudflare-proxy
-wrangler pages deploy . --project-name weightlifting-referee --branch main
+wrangler pages deploy . --project-name <PAGES_PROJECT_NAME> --branch main
 ```
 
 KV 값은 그대로 유지되므로 재배포 후 별도 작업 필요 없음.
@@ -64,7 +64,7 @@ KV 값은 그대로 유지되므로 재배포 후 별도 작업 필요 없음.
 
 ```powershell
 # Worker 가 살아있는지
-Invoke-WebRequest https://weightlifting-referee.pages.dev/_stcore/health
+Invoke-WebRequest https://<PAGES_PROJECT_NAME>.pages.dev/_stcore/health
 
 # KV 의 현재 값 확인 (wrangler 설치 + .env 의 토큰을 env 에 export 후)
 cd cloudflare-proxy
