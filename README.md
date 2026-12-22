@@ -1,239 +1,202 @@
-# Jerk5 — Olympic Weightlifting 3D Vision AI Referee
+# Jerk5 — 3D 스켈레톤·바벨 궤적을 융합한 GCN 역도 AI 보조 심판
 
-![License](https://img.shields.io/badge/License-MIT-blue.svg) ![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)
+> 🏆 상명대학교 캡스톤디자인 경진대회 **대상** · 📅 2026.03 – 2026.06 (2026-1학기, 최종 발표 2026-06-02/04) · 🏫 상명대학교 빅데이터융합전공 캡스톤디자인 (HABN0011) · 👥 Team Jerk5 (5인)
+>
+> 발표 제목: *3D Pose–Barbell Trajectory Fusion with Spatial-Temporal GCN for Automated Weightlifting Referee and Failure Cause Diagnosis*
 
-3D 스켈레톤과 바벨 궤적을 기반으로 역도(인상·용상) 시기의 **성공/실패를 자동 판정**하는 시스템입니다. 사용자가 Clip을 업로드하면 NLF로 3D Skeleton을 추출하고, YOLO+CoTracker로 바벨/원판 중심 좌표의 궤적을 추출합니다. 이후, 이 둘을 19-node로 정합하여 ST-GCN++ 모델로 분석한 뒤, VLM이 모델 판정결과와 사용자의 input 정보들을 결합하여 VLM모델을 통해 사용자의 자세 피드백 및 훈련 드릴 코칭을 제시합니다· 또한, 실패 판정 시 IWF 공식 규정에 근거하여 추가로 실패 원인 브리핑을 제공합니다.
+![License](https://img.shields.io/badge/License-MIT-blue.svg) ![Python](https://img.shields.io/badge/Python-3.9-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)
 
-> Sangmyung Univ. Data Science Capstone Project · Team Jerk5
+## 프로젝트 소개
 
----
+역도 인상(snatch)·용상(clean & jerk)은 심판 3명이 짧은 순간을 육안으로 보고 성공·실패를 판정합니다. 팔을 끝까지 펴 고정하는 lockout, 고정 중 팔꿈치를 다시 펴 미는 press-out처럼 미세한 동작에서는 숙련된 심판끼리도 판정이 엇갈립니다. 영상에서 관절만 추정하는 기존 방식은 바벨의 움직임을 보지 못하고, 성공·실패만 낼 뿐 어떤 규정을 어겼는지 설명하지 못합니다.
 
-## Team
-
-**Team Jerk5** — Sangmyung University, Data Science Capstone
-
-**한승범** · 팀장 · [@nalimeitb](https://github.com/nalimeitb)
-- skeleton extraction 모델 검토 및 NLF 기반 3D 스켈레톤 추출 파이프라인 구축
-- 스켈레톤 17 + 바벨 2 노드 19-node 그래프 정합 및 좌표 보정(px→m scale) 구현
-- HiCLR in-domain SSL pretrain 및 STGCN++ 5-fold finetuning
-- backbone/feature engineering ablation으로 best config 도출
-- SMPL-X mesh를 3D Gaussian Splatting으로 렌더링한 3D mesh viewer(정면·측면) 구현
-
-**김우식** · 팀원 · [@cmkkws](https://github.com/cmkkws)
-- 경기 영상 metadata 정리 및 PostgreSQL DB 구축
-- GCS 기반 원본 영상·결과 storage 구조 설계
-- 실패 clip 조회 및 Gemini API 연동
-- IWF rule 기반 prompt 설계 및 실패 원인 JSON output 구현
-
-**정성령** · 팀원 · [@Ryeong-j](https://github.com/Ryeong-j)
-- YOLO 기반 barbell detection 자체 구현·검토
-- skeleton·barbell 좌표계 정합
-- 팀별 모델 통합 single-inference pipeline orchestration 구축
-- Streamlit web service(backend·frontend) 및 Cloudflare Pages + KV proxy 고정 URL 배포
-
-**정유민** · 팀원 · [@jeong-ymj](https://github.com/jeong-ymj)
-- 영상 data 수집 방법 조사 및 수집
-- YOLO 기반 barbell detection prototype 구현·검토
-- 실패 원인 labeling용 rule-based 접근 검토·실험
-- user input 기반 LLM API 실패 원인 분석 및 JSON→자연어 변환 구현·검토
-
-**한해별** · 팀원 · [@byeol-hub](https://github.com/byeol-hub)
-- YOLO 학습용 plate(원판) dataset 수집·구축 및 preprocessing
-- YOLO 계열 version·size별 plate detection 학습·성능 비교·분석
-- Grounding DINO(zero-shot) + YOLO + CoTracker3 Offline 기반 원판 center 추론 pipeline 구현
-
-
-## Motivation
-
-올림픽 역도 판정은 lockout(완전 신전)·press-out 같은 미세한 자세를 순간적으로 판단해야 해서, 전문 심판들 간에도 판정이 갈리는 경우가 있습니다. 본 프로젝트는 공개 경기 영상에서 선수의 3D Skeleton와 Barbell trajectory을 검출하고, 이를 학습한 시계열 Graph Convolutional Network 모델로 성공/실패를 일관되게 판정하는 것을 목표로 합니다.
-
-## Demo
-
-> 영상 업로드 → 3D 자세·바벨 궤적 검출/Overlay → 성공/실패 판정 → VLM기반 브리핑까지의 실제 화면입니다.
+Jerk5는 경기 영상에서 **3D 스켈레톤 17점과 바벨 원판 중심 2점을 하나의 19-node 그래프로 합쳐** STGCN++로 성공·실패를 판정합니다. 판정 뒤에는 VLM(Gemini)이 **IWF 규정에 근거해 실패 원인이나 자세 코칭**을 덧붙입니다. 영상 업로드부터 판정·근거 제시까지를 하나의 Streamlit 웹 서비스로 묶었습니다. 사람 심판을 대신하는 자율 판정이 아니라 판정 근거를 보여주는 **보조 판정** 도구를 목표로 합니다.
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top"><img src="docs/images/demo0.png" height="240"/><br/><b>① 메인 화면</b><br/><sub>시스템 개요 </sub></td>
-    <td width="50%" align="center" valign="top"><img src="docs/images/demo1.png" height="240"/><br/><b>② 업로드 · 사용자 입력</b><br/><sub>Clip + 종목·무게·체급 등</sub></td>
+    <td width="50%" align="center" valign="top"><img src="docs/images/demo1.png" height="220"/><br/><b>업로드 · 구간 지정 · 경기 정보 입력</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/images/demo2.png" height="220"/><br/><b>판정 결과 · 오버레이 · 바벨 궤적</b></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><img src="docs/images/demo2.png" height="240"/><br/><b>③ 판정 결과</b><br/><sub>성공/실패 · 모델 확신도 · 바벨 궤적</sub></td>
-    <td align="center" valign="top"><img src="docs/images/demo3.png" height="240"/><br/><b>④ 동작 단계 분해</b><br/><sub>phase별 ideal movements 시퀀스 제시</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><img src="docs/images/demo4.png" height="240"/><br/><b>⑤ AI 브리핑</b><br/><sub>VLM feedback · 실패원인/규정 리포트</sub></td>
-    <td align="center" valign="top"><img src="docs/images/demo5.png" height="240"/><br/><b>⑥ 3D mesh </b><br/><sub>SMPL-X 정면 · 측면</sub></td>
+    <td align="center" valign="top"><img src="docs/images/demo4.png" height="220"/><br/><b>AI 브리핑 (Gemini)</b></td>
+    <td align="center" valign="top"><img src="docs/images/demo5.png" height="220"/><br/><b>3D 메시 (SMPL-X 정면·측면)</b></td>
   </tr>
 </table>
 
-> ⚠️ 데모 화면의 입력 영상 프레임은 **IWF 공식 방송(YouTube)**에서 발췌한 것으로 저작권은 IWF에 있으며, 비영리 연구·교육 목적의 시스템 시연(공정이용)입니다. 학습 데이터는 이와 별개로 대한역도연맹(KWF) 영상에서 추출했습니다(`docs/DATA_CARD.md`).
+> 데모 화면의 입력 영상 프레임은 IWF 공식 방송(YouTube)에서 발췌했으며 저작권은 IWF에 있습니다. 비영리 연구·교육 목적의 시연입니다. 학습 데이터는 이와 별개로 대한역도연맹(KWF) 공개 경기 영상에서 추출했습니다(아래 [팀 & 크레딧](#팀--크레딧) 참고).
 
-## Pipeline
+## 주요 기능
 
-```
-영상 업로드 (구간 trim)
-  → NLF single-forward      H36M-17 3D
-  → YOLO + CoTracker3       바벨 4-stage 트래킹
-  → barbell alignment       skeleton 17 + barbell 2 = 19-node → (1, 3, T, 19, 1)
-  → STGCN++ 19-node, C=5    elbow-amplify(ramp), 5-fold soft-voting
-  → 판정 + 오버레이 + 바벨 궤적 + 3D mesh
-  → VLM 브리핑      자세 피드백 훈련 드릴 코칭 · 실패 시 IWF 규정 기준 실패 원인 분석
-```
+- **영상 업로드·구간 지정**: mp4·mov·mkv·webm 영상을 올리고, 프레임 띠 위 핸들을 끌어 분석 구간을 자릅니다.
+- **경기 정보 입력**: 종목, 시도 무게, 성별, 연령대(청소년/일반), 체급, 메모를 입력합니다.
+- **성공·실패 자동 판정**: STGCN++ 5-fold 모델의 확률을 soft-voting으로 합쳐 판정과 모델 확신도를 보여줍니다.
+- **시각화**: 원본 위에 3D 스켈레톤·바벨을 겹친 오버레이 영상과, 바벨 높이·수직 속도 시계열 그래프를 제공합니다.
+- **AI 브리핑**: 실패면 IWF 규정 조항을 근거로 실패 구간·원인을, 성공이면 강점·개선점·훈련 드릴을 Gemini가 자연어로 정리합니다. 판정 자체는 바꾸지 않습니다.
+- **3D 메시 뷰어**: NLF가 함께 내는 SMPL-X 정점을 gsplat(3D Gaussian Splatting)으로 정면·측면 홀로그램 영상으로 렌더합니다.
 
-판정 모델은 **HiCLR in-domain SSL로 사전학습한 STGCN++**를 19-node(스켈레톤 17 + 바벨 2)·C=5(xyz 좌표 + 팔꿈치 각도·각속도) 입력에 맞춰 finetuning(backbone/head diff lr full-finetuning)한 것입니다.
+## 시스템 구조
 
-## 주요 구현
-
-- **NLF 단일 추론 스켈레톤** — human detect부터 2D·3D 자세까지 한 모델이 한 번에 뽑아냅니다. 따로 lifting 단계를 거치지 않다 보니 그 과정에서 생기던 깊이(z) 압축 경향이 없고, lockout·press-out을 가르는 손목/팔꿈치의 앞뒤 움직임이 잘 살아남습니다(기존 v7 방식보다 실패 동작의 z 범위가 약 2~3배 큽니다).
-- **19-node 그래프 (스켈레톤 17 + 바벨 2)** — lockout·press-out을 가장 직접적으로 보여주는 게 바벨이라, 바벨 양 끝을 그래프 노드로 함께 넣었습니다. 덕분에 GCN이 "손목과 바벨 사이의 관계"까지 같이 학습합니다.
-- **HiCLR in-domain SSL** — 1,844개라는 넉넉하지 않은 클립 수를 self-supervised learning으로 메워, 성능을 한계치 가까이까지 끌어올렸습니다.
-- **팔꿈치 각도 증폭 (C=5)** — 팔꿈치 각도와 각속도를 입력 채널로 더하되, lockout이 갈리는 140–170° 구간을 포착할 수 있도록 선형으로 증폭합니다(`elbow_amplify_ramp`). 애매한 경계의 hardcase들을 모델이 더 또렷하게 구분하도록 한 장치입니다.
-- **3D 메시 홀로그램 (SMPL-X × gsplat)** — NLF를 돌리면 같이 출력하면 SMPL-X 메시 vertex를 gsplat(3D Gaussian Splatting)으로 정면·측면에서 렌더링합니다. 따로 학습하지 않고 그려내도록 하였으며, 판정 결과를 입체 홀로그램처럼 보여줍니다.
-- **5-fold soft-voting** — 5개 fold의 확신도를 soft-voting 방식으로 ensemble하여 추론합니다.
-
-## Results
-
-NLF Skeleton, 5-fold stratified CV, test set 기준. Snatch/Clean&Jerk **5-fold mean ± std** / **best fold** 표기.
-
-| 종목 | 기준 | accuracy | macro-F1 | AUC | recall (fail) | recall (success) |
-|---|---|---|---|---|---|---|
-| 인상 (snatch) | 5-fold mean | 0.964 ± 0.017 | 0.961 ± 0.019 | 0.971 ± 0.024 | 0.914 ± 0.048 | 0.996 ± 0.005 |
-| | best fold | 0.984 | 0.983 | 0.988 | 0.973 | 0.991 |
-| 용상 (clean & jerk) | 5-fold mean | 0.925 ± 0.036 | 0.918 ± 0.039 | 0.949 ± 0.021 | 0.853 ± 0.048 | 0.968 ± 0.036 |
-| | best fold | 0.956 | 0.952 | 0.971 | 0.899 | 0.991 |
-
-판정에는 NLF 스켈레톤으로 학습한 19-node·C=5(`elbow_amplify_ramp`, 140–170° clamp-linear) 체크포인트 5개를 soft-voting으로 ensemble. 실험 과정과 근거는 `docs/EXPERIMENTS_REPORT.md`에서 확인해보실 수 있습니다.
-
-## Repository Structure
-
-```
-jerk5/
-├── skeleton/             영상 → NLF single-forward로 H36M-17 3D 스켈레톤 추출 (resumable, JSON 로그)
-├── barbell/              영상 → YOLO + CoTracker3 4-stage 파이프라인으로 바벨 2-node 궤적 추적
-├── merge_19node/         스켈레톤 17 + 바벨 2를 19-node로 정합 (바벨 px → root-relative m)
-├── action_recognition/   STGCN++ — HiCLR in-domain SSL 사전학습 + 5-fold fine-tune·평가
-├── service/              SMPL-X mesh → gsplat 정면·측면 dual-view 홀로그램 렌더 (mesh_gs_poc)
-├── app/                  Streamlit 통합 데모 — 업로드·trim·판정·결과·VLM 브리핑까지 조율
-└── docs/                 실험 리포트 · 데이터 카드 · 참고문헌 · 데모 이미지
+```mermaid
+flowchart LR
+    A["영상 업로드<br/>구간 trim"] --> B["NLF single-forward<br/>H36M-17 2D·3D 스켈레톤"]
+    A --> C["YOLO26m + CoTracker3<br/>바벨 원판 중심 L/R 궤적"]
+    B --> D["좌표 정합 · 19-node 병합<br/>바벨 px → root-relative m<br/>(1, 3, T, 19, 1)"]
+    C --> D
+    D --> E["STGCN++ 19-node · C=5<br/>xyz + 팔꿈치 각도·각속도<br/>5-fold soft-voting"]
+    E --> F["성공 / 실패 + 확신도"]
+    F --> G["오버레이 영상<br/>바벨 높이·속도 그래프"]
+    F --> H["Gemini 브리핑<br/>실패: IWF 규정 기반 원인<br/>성공: 코칭·훈련 드릴"]
+    B --> I["SMPL-X → gsplat<br/>정면·측면 3D 메시"]
 ```
 
-<details>
-<summary>전체 구조 펼쳐 보기 (폴더별 주요 파일)</summary>
-
-```
-jerk5/
-├── skeleton/                     영상 → NLF 17-node 3D skeleton
-│   ├── extract_full_nlf.py       NLF single-forward 추출 (resumable, JSON 로그)
-│   └── config.py                 NLF / checkpoint 설정
-│
-├── barbell/                      영상 → YOLO + CoTracker3 바벨 2-node
-│   ├── run_pipeline.py           4-stage 진입점 (검출→후처리→시드→추적)
-│   ├── inference_motion_v2.py    YOLO + motion-darkening plate 검출
-│   ├── post_process_seg_v1.py    anchor 등급화 · plate/bar 길이 prior
-│   ├── select_seeds.py           CoTracker3 시드 자동 선정
-│   └── cotracker_seed_track.py   CoTracker3 seed-driven 트래킹
-│
-├── merge_19node/                 skeleton 17 + barbell 2 → 19-node
-│   ├── merge_19node.py           19-node npy 배치 생성 (entry)
-│   └── barbell_alignment.py      바벨 px → root-relative m 정합 (per-clip median scale)
-│
-├── action_recognition/           STGCN++ SSL 사전학습 + 5-fold FT·평가
-│   ├── main.py · trainer.py · dataset.py · model.py · metrics.py
-│   ├── ssl/scripts/hiclr_pretrain_stgcnpp.py   HiCLR in-domain SSL
-│   ├── make_19node_splits.py · window_extract_19node.py   split·corpus 생성
-│   └── auto_nlf_ssl_ft.sh · auto_nlf_ft_ramp.sh   best-config 재현 스크립트
-│
-├── service/mesh_gs_poc/          SMPL-X mesh → gsplat 홀로그램 렌더
-│   ├── gs_dual.py                정면·측면 dual-view 렌더 (메인)
-│   ├── extract_faces.py          SMPL-X face topology 추출 (1회 준비)
-│   └── env.bat                   gsplat CUDA JIT 빌드 환경
-│
-├── app/                          Streamlit 통합 데모
-│   ├── app.py                    UI (업로드·trim·판정·결과·브리핑)
-│   ├── configs/paths.py          경로·상수 단일 출처 (JERK5_* env)
-│   └── pipeline/
-│       ├── orchestrate.py        run_pipeline — 단계 조율 + result 계약
-│       ├── skeleton.py · barbell.py · merge_19node.py · gcn_inference.py
-│       ├── mesh_viewer.py        gsplat 홀로그램 호출 (env.bat subprocess)
-│       └── llm_analysis.py       Gemini 브리핑 (프롬프트는 prompts.py·비공개)
-│
-└── docs/                         실험 리포트 · 데이터 카드 · 참고문헌 · 데모 이미지
-    ├── EXPERIMENTS_REPORT.md · DATA_CARD.md · REFERENCES.md
-    └── images/                   데모 스크린샷
-```
-
-</details>
-
-각 폴더의 상세 구조·사용법은 해당 디렉토리의 README(`skeleton/README.md`, `app/README.md` 등)를 참고하세요. 저장소 루트에는 conda 환경 정의(`environment-jerk5.yml`, `environment-jerk5-service.yml`)와 `LICENSE`가 있습니다.
-
-## Environment
-
-학습과 서비스는 서로 목적과 CUDA/torch 버전이 달라 **conda 환경을 둘로 나눕니다.**
-각 환경은 저장소 루트의 `environment-*.yml`로 재현합니다(Windows + NVIDIA GPU 기준).
-
-| 환경 | 용도 | 핵심 스택 |
+| 단계 | 핵심 내용 | 코드 |
 |---|---|---|
-| `jerk5` | 데이터 추출·학습 (`skeleton`·`barbell`·`merge_19node`·`action_recognition`) | torch 2.1.2+cu118 · mmaction2 1.2.0 · mmcv 2.1.0 · ultralytics 8.4.33 |
-| `jerk5-service` | 통합 데모 (`app`·`service`) | torch 2.6.0+cu124 · mmcv-lite 2.1.0 · gsplat 1.5.3 · streamlit 1.50.0 |
+| 스켈레톤 추출 | NLF 한 번의 추론으로 2D·3D를 함께 추정합니다. 2D→3D lifting 단계가 없어 깊이(z) 압축이 줄고, 같은 선수 성공/실패 비교에서 손목 z 범위가 이전 v7 파이프라인(RTMDet + ViTPose → MotionAGFormer)보다 약 2~3배 크게 보존됩니다. | `skeleton/` |
+| 바벨 추적 | YOLO + motion darkening으로 매 프레임 좌우 원판을 검출하고, anchor 후처리로 빈 구간을 메운 뒤, 신뢰도 높은 프레임을 seed로 골라 CoTracker3 Offline으로 앞뒤 양방향 추적합니다(4단계). | `barbell/` |
+| 19-node 정합 | 어깨 너비(m/px)의 클립 단위 중앙값을 scale로 써서 바벨 픽셀 좌표를 손목 기준 root-relative 미터 좌표로 옮기고, 깊이는 손목 z를 씁니다(그립 가정). 카메라 시점 L/R은 선수 시점으로 뒤집습니다. | `merge_19node/` |
+| 판정 모델 | HiCLR in-domain SSL로 사전학습한 STGCN++를 19-node·C=5 입력으로 fine-tune합니다. 팔꿈치 각도는 lockout 판정 구간(140–170°)에서 선형 증폭합니다(`elbow_amplify_ramp`). | `action_recognition/` |
+| 서비스 | 위 단계를 영상 1개 단위로 조율하고 결과를 한 화면에 보여줍니다. | `app/`, `service/` |
+
+## 기술 스택
+
+| 영역 | 기술 |
+|---|---|
+| 3D 자세 추정 | NLF (`nlf_l_multi` v0.3.2, torchscript) — H36M-17 2D/3D + SMPL-X 정점 |
+| 바벨 검출·추적 | Ultralytics YOLO26m (Roboflow 공개 원판 데이터셋 5종으로 fine-tune), CoTracker3 Offline |
+| 동작 분류 | STGCN++ (mmaction2 1.2.0, PYSKL 구성), HiCLR SSL 사전학습, 5-fold soft-voting |
+| AI 브리핑 | Gemini API (`google-genai`, 기본 모델 `gemini-3.5-flash`), 영상 직접 입력 + JSON 구조 출력 |
+| 3D 메시 | SMPL-X, gsplat 1.5.3 (3D Gaussian Splatting) |
+| 웹·배포 | Streamlit 1.50, Cloudflare Tunnel(`cloudflared`) + Pages Functions + KV |
+| 실험 관리 | Weights & Biases (560 runs) |
+| 환경 | Python 3.9, conda 환경 2개 — 학습 `torch 2.1.2+cu118`, 서비스 `torch 2.6.0+cu124` |
+
+## 결과
+
+- 🏆 **상명대학교 캡스톤디자인 경진대회 대상**
+- **데이터**: 대한역도연맹 제106회 전국체육대회 공개 경기 영상에서 시도 단위로 직접 자른 **1,844개 클립** (인상 940 / 용상 904). 라벨은 심판 3명 중 흰 불 2개 이상이면 성공입니다. 원본 영상은 저작권 때문에 배포하지 않고 좌표 데이터만 공개합니다.
+
+최종 모델(`STGCN++ SSL FT + 19-node + elbow_amplify_ramp, C=5`)의 5-fold stratified CV test 성능입니다. 실패를 놓치지 않는 것이 판정의 핵심이라 **recall(fail)** 을 우선 지표로 삼았습니다.
+
+| 종목 | 기준 | accuracy | macro-F1 | AUC | recall (fail) |
+|---|---|---|---|---|---|
+| 인상 (T=333) | 5-fold mean ± std | 0.964 ± 0.017 | 0.961 ± 0.019 | 0.971 ± 0.024 | 0.914 ± 0.048 |
+| | best fold | 0.984 | 0.983 | 0.988 | 0.973 |
+| 용상 (T=666) | 5-fold mean ± std | 0.925 ± 0.036 | 0.918 ± 0.039 | 0.949 ± 0.021 | 0.853 ± 0.048 |
+| | best fold | 0.956 | 0.952 | 0.971 | 0.899 |
+
+실험에서 확인한 것 (상세: [`docs/EXPERIMENTS_REPORT.md`](docs/EXPERIMENTS_REPORT.md))
+
+- **backbone 비교 5종**: 데이터가 작아 복잡한 모델일수록 과적합이 심했습니다(용상 fold0 train–valid loss 차이 BlockGCN +0.42 vs STGCN++ +0.26). SSL 사전학습 뒤에는 backbone 간 성능이 비슷해져, 가볍고 채널 확장이 쉬운 STGCN++를 골랐습니다.
+- **바벨 노드 추가(17→19)**: 같은 조건(C=3)에서 best fold recall(fail)이 인상 0.960→0.987, 용상 0.884→0.913으로 올랐습니다.
+- **팔꿈치 각도 채널**: 17-node 실험에서 인상 accuracy 0.958→0.967(+0.9pt)로 올라, 최종 모델은 C=5 입력으로 통일했습니다.
+- **운영**: 서비스에서 GCN 판정 단계는 warm 상태 1.1초. 전체 실험은 W&B 560 runs, 누적 약 89 GPU 시간.
+
+## 나의 역할 (정성령)
+
+팀 원본 README에 적힌 담당 범위를, 본인 작업 기록(개인 저장소 `Ryeong-j/jerk5_streamlit`, 작업 파일·문서)으로 확인한 내용만 적었습니다.
+
+- **통합 추론 파이프라인 오케스트레이션**
+  - 팀원별로 따로 개발된 스켈레톤 추출, 바벨 추적, 19-node 정합, STGCN++ 5-fold 판정을 영상 1개 단위로 한 번에 실행하는 `run_pipeline`을 만들었습니다.
+  - 단계별 진행 상황은 `StageEvent` 콜백으로 UI에 전달하고, 결과는 `result` dict 하나로 돌려주도록 설계했습니다.
+  - 이 구조는 나중에 스켈레톤 백엔드를 NLF로 바꾼 최종 [`app/pipeline/orchestrate.py`](app/pipeline/orchestrate.py)에서도 그대로 쓰입니다.
+- **Streamlit 웹 서비스 (백엔드·프론트엔드)**
+  - 영상 업로드, 종목·성별·연령대·체급 입력, 판정 카드(성공/실패 + 확률), 오버레이 영상 재생·다운로드까지 이어지는 첫 앱을 구현했습니다.
+  - 분석 작업마다 산출물을 `storage/job_<timestamp>_<id>/`에 모아 두는 구조도 만들었습니다.
+- **외부 공개용 고정 URL 배포**
+  - 실행할 때마다 바뀌는 Cloudflare quick tunnel 주소를 Cloudflare KV에 기록하고, Cloudflare Pages Function이 그 주소로 프록시하는 고정 URL 구조를 만들었습니다([`app/cloudflare-proxy/`](app/cloudflare-proxy), [`app/start-tunnel.ps1`](app/start-tunnel.ps1)).
+- **스켈레톤–바벨 좌표계 정합**
+  - 2D 픽셀 좌표인 바벨과 3D 정규화 좌표인 스켈레톤을 같은 좌표계로 맞추는 작업을 맡았습니다.
+  - 관절 정의(COCO-17 / H36M-17)와 좌표계(픽셀 / 정규화)의 변환 흐름을 정리했습니다.
+  - 초기 버전으로 Umeyama 닮음변환과 Savitzky-Golay 평활화를 쓰는 정합 모듈을 구현해 19-node 텐서를 만들었습니다.
+  - 이 저장소의 `merge_19node/`는 이후 어깨 너비 기반 scale 방식으로 바뀐 최종본입니다(한*범 구현).
+- **YOLO 기반 바벨 검출 초기 구현·검토**
+  - 프로젝트 초기에 Roboflow 공개 바벨 데이터셋 2종을 합쳐 YOLO를 fine-tune하는 등 검출 방식을 검토했습니다.
+  - 최종 4단계 바벨 파이프라인(`barbell/`)은 한*별 팀원이 구현했습니다.
+
+## 폴더 구조
+
+```
+.
+├── skeleton/            영상 → NLF single-forward로 H36M-17 3D 스켈레톤 추출
+├── barbell/             영상 → YOLO + CoTracker3 4단계로 바벨 원판 중심 L/R 궤적 추출
+├── merge_19node/        스켈레톤 17 + 바벨 2 → 19-node 병합 (바벨 px → root-relative m)
+├── action_recognition/  STGCN++ — HiCLR SSL 사전학습 + 5-fold fine-tune·평가
+├── service/mesh_gs_poc/ SMPL-X 정점 → gsplat 정면·측면 홀로그램 렌더
+├── app/                 Streamlit 통합 데모 (pipeline/ 오케스트레이션, cloudflare-proxy/ 고정 URL)
+├── docs/                실험 리포트 · 데이터 카드 · 참고문헌 · 데모 이미지
+├── environment-jerk5.yml          학습용 conda 환경
+└── environment-jerk5-service.yml  서비스용 conda 환경
+```
+
+폴더별 상세 사용법은 각 폴더의 README(`skeleton/README.md`, `barbell/README.md`, `app/README.md` 등)에 있습니다.
+
+## 실행 방법
+
+### 환경
+
+학습과 서비스는 CUDA·torch 버전이 달라 conda 환경을 둘로 나눕니다(Windows + NVIDIA GPU 기준).
 
 ```powershell
-conda env create -f environment-jerk5.yml          # 학습용
-conda env create -f environment-jerk5-service.yml  # 서비스용
+conda env create -f environment-jerk5.yml          # 학습: skeleton · barbell · merge_19node · action_recognition
+conda env create -f environment-jerk5-service.yml  # 서비스: app · service
 ```
 
-각 폴더의 `requirements.txt`는 pip 의존성만 따로 설치할 때 사용되며, 위 `environment-*.yml`이 전체 환경 재현(권장)입니다.
+### 모델 · 데이터
 
-## Reproduction (Data → Training → Service)
+모델 가중치와 데이터는 저장소에 넣지 않고 Google Drive로 배포합니다.
 
-1. **데이터** — Drive에서 NLF 좌표 데이터셋(아래 링크)을 받으면 학습을 바로 재현할 수 있습니다. 영상에서 직접 추출하려면 `skeleton/`(NLF 17-node 3D)과 `barbell/`(바벨 2-node)로 각각 뽑은 뒤 `merge_19node/`로 19-node를 병합합니다. 원본 영상은 저작권상 미포함입니다(`docs/DATA_CARD.md`).
-2. **학습** — `action_recognition/auto_nlf_ssl_ft.sh`(HiCLR SSL 사전학습) → `action_recognition/auto_nlf_ft_ramp.sh`(best config fine-tune). 단일 실행은 `action_recognition/main.py`(`--target-T`, `--angle-mode elbow_amplify_ramp` 등) 참고.
-3. **서비스** — Drive에서 STGCN++ 체크포인트를 받아 배치한 뒤 `app/`에서 Streamlit 데모를 실행합니다(아래 실행 절).
+- **STGCN++ 체크포인트** (SSL backbone + fold0–4 × 2종목): [Google Drive](https://drive.google.com/drive/folders/1A3zTQHN2dGnm4DbRhvIx_mIdeCzJ2q3r?usp=sharing) — 구성은 폴더 안 `MANIFEST.txt` 참고
+- **좌표 데이터셋** (NLF 스켈레톤·19-node·바벨 CSV·메타, 영상 미포함): [Google Drive](https://drive.google.com/drive/folders/1FO6Y-UCeUr7Kx4eJJA37jzEssROxc2Ht?usp=sharing) — 상세는 [`docs/DATA_CARD.md`](docs/DATA_CARD.md)
+- **바벨 YOLO 가중치** `5data_best.pt`: [`barbell/README.md`](barbell/README.md)의 링크
+- **NLF** `nlf_l_multi_0.3.2.torchscript`: [isarandi/nlf](https://github.com/isarandi/nlf)에서 받습니다(가중치 비상업 라이선스).
 
-## Models & Data
+좌표 데이터셋에 스켈레톤·바벨 좌표가 들어 있어, STGCN++ 학습·판정 재현에는 NLF/YOLO 가중치가 필요 없습니다. 새 영상을 처음부터 처리할 때만 필요합니다.
 
-학습 체크포인트와 데이터셋은 아래, Google Drive 링크에서 받아보실 수 있습니다.
-
-- **모델** (STGCN++ SSL+FT, 5-fold): [Download](https://drive.google.com/drive/folders/1A3zTQHN2dGnm4DbRhvIx_mIdeCzJ2q3r?usp=sharing) — 구성·로드법은 `MANIFEST.txt` 참고
-- **데이터셋** (NLF 좌표·바벨·메타, 영상 미포함): [Download](https://drive.google.com/drive/folders/1FO6Y-UCeUr7Kx4eJJA37jzEssROxc2Ht?usp=sharing) — 상세는 `docs/DATA_CARD.md` 참고
-
-### External Models
-
-배포에는 STGCN++ 판정 체크포인트만 포함됩니다.
-
-| 모델 | 역할 | 포함 여부 | 라이선스 |
-|---|---|---|---|
-| NLF (`nlf_l_multi` v0.3.2) | 영상 → 2D/3D skeleton | 미포함 ([isarandi/nlf](https://github.com/isarandi/nlf) 배포) | 코드 MIT / 가중치 non-commercial |
-| YOLO (fine-tuned) + CoTracker3 | 바벨 검출·추적 | weight 미포함 (추출 결과 barbell csv는 데이터셋에 포함) | YOLO 베이스 AGPL-3.0 |
-| STGCN++ (SSL+FT) | 성공/실패 판정 | 포함 (위 Drive) | repo 라이선스 |
-
-좌표·바벨 csv가 데이터셋에 포함되어 있어 STGCN 학습·판정 재현에는 NLF/YOLO weight가 필요하지 않습니다. 새 영상을 처음부터 처리할 때만 필요합니다.
-
-## 실행 (Getting Started)
+### 데모 앱 실행
 
 ```powershell
 cd app
-conda activate jerk5-service            # 위 '환경' 절에서 생성한 환경
-# Drive에서 모델 체크포인트를 받아 배치한 뒤
-streamlit run app.py --server.port 8502 # http://localhost:8502
+conda activate jerk5-service
+copy .env.example .env                                 # GEMINI_API_KEY 등 값은 직접 채움
+copy pipeline\prompts.example.py pipeline\prompts.py   # LLM 프롬프트(원본은 비공개)
+streamlit run app.py --server.port 8502                # http://localhost:8502
 ```
 
-- Gemini 키는 `.env`의 `GEMINI_API_KEY`로 사용합니다(`.env.example` 복사 후 작성; 없으면 실패 브리핑만 생략).
-- 첫 접속 시 NLF 워밍업에 1~3분이 걸리고, 이후 분석은 warm 상태로 더욱 빠르게 사용할 수 있습니다.
-- 외부 공유용 고정 URL은 `app/start-tunnel.ps1`(Cloudflare) 참고.
+- 첫 접속 때 NLF 워밍업에 1~3분이 걸리고, 이후에는 모델이 메모리에 올라간 상태로 분석합니다.
+- `GEMINI_API_KEY`가 없으면 AI 브리핑만 빠지고 판정은 그대로 동작합니다.
 
-## Documentation
+| 환경변수 | 용도 |
+|---|---|
+| `GEMINI_API_KEY`, `GEMINI_MODEL_NAME` | Gemini 브리핑 키 · 모델 이름(선택) |
+| `JERK5_NLF_CKPT`, `JERK5_BARBELL_CKPT` | NLF · YOLO 가중치 경로 (미설정 시 `checkpoints/`, `barbell/` 기본 경로) |
+| `JERK5_GCN_CKPT_SNATCH`, `JERK5_GCN_CKPT_CJ` | 종목별 STGCN++ 5-fold 체크포인트 폴더 |
+| `JERK5_WARMUP_CLIPS` | NLF 워밍업용 클립 glob (선택) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TUNNEL_KV_NAMESPACE_ID`, `PAGES_PROJECT_NAME` | `start-tunnel.ps1` 고정 URL 배포용 (선택) |
 
-- `docs/EXPERIMENTS_REPORT.md` — 실험 결과 요약 (backbone·SSL·barbell·angle 의사결정 흐름)
-- `docs/DATA_CARD.md` — 데이터셋 출처·구조·라이선스·개인정보 등
-- `docs/REFERENCES.md` — 참고 모델·논문 등
+### 학습 재현
 
-## License
+```bash
+cd action_recognition
+export JERK5_DATA_ROOT=<좌표 데이터셋 경로>   # 선택: JERK5_RUNS_DIR, WANDB_API_KEY
+bash auto_nlf_ssl_ft.sh     # HiCLR SSL 사전학습 → fine-tune
+bash auto_nlf_ft_ramp.sh    # 최종 설정(elbow_amplify_ramp) fine-tune
+```
 
-- 코드는 **MIT**(`LICENSE` 참고). 데이터는 비영리(연구·교육)이며, NLF·SMPL-X·YOLO 등 의존 모델은 각 원 라이선스를 별도로 확인하세요.
-- 데이터는 대한역도연맹(KWF) 공개 경기 영상에서 추출한 파생물이며, 연구·교육 목적의 비영리 사용을 전제로 합니다(상세: `docs/DATA_CARD.md`).
+영상에서 직접 추출하려면 `skeleton/` → `barbell/` → `merge_19node/` 순서로 19-node 데이터를 만든 뒤 학습합니다.
 
-## 영상 출처 및 면책 (Footage Attribution & Disclaimer)
+## 팀 & 크레딧
 
-이 저장소의 데모 그림에는 **2025 IWF 세계선수권 대회** 중계 영상의 스틸이 포함되어 있습니다. 원본은 IWF 공식 유튜브 채널에서 방송된 것으로, 모든 권리는 국제역도연맹(IWF)에 있습니다. 해당 스틸은 자세 추정 파이프라인의 출력을 데모용으로 보여주기 위해 스켈레톤/키포인트 오버레이를 입혀 **비영리 학술·연구 목적으로만** 사용했으며, 원본 영상에 대한 권리를 주장하지 않습니다. 권리자께서 이의가 있으시면 이슈로 남겨 주세요 — 문제 시, 즉시 삭제 조치하겠습니다.
+**Team Jerk5** — 상명대학교 빅데이터융합전공
 
-The demonstration figures in this repository include still frames from the 2025 IWF World Weightlifting Championships (Førde, Norway), originally broadcast on the official IWF YouTube channel. All rights to the original footage belong to the International Weightlifting Federation (IWF). These stills are used **solely for non-commercial academic and research purposes** to illustrate the output of our pose-estimation pipeline, with a skeleton/keypoint overlay applied. We claim no ownership over the source material. If the rights holder objects to this use, please open an issue and the material will be removed promptly.
+| 이름 | 담당 (원본 README 기준) |
+|---|---|
+| 한*범 (팀장) | NLF 기반 3D 스켈레톤 추출 파이프라인, 19-node 정합·좌표 보정(px→m scale), HiCLR SSL + STGCN++ 5-fold 학습, backbone·feature ablation, SMPL-X 3D 메시 뷰어 |
+| 김*식 | 경기 영상 메타데이터·PostgreSQL DB, GCS 저장 구조, 실패 클립 조회·Gemini API 연동, IWF 규정 기반 프롬프트·실패 원인 JSON |
+| **정성령** | YOLO 바벨 검출 초기 구현·검토, 스켈레톤·바벨 좌표계 정합, 통합 추론 파이프라인 오케스트레이션, Streamlit 웹 서비스·Cloudflare 고정 URL 배포 |
+| 정*민 | 영상 데이터 수집, YOLO 바벨 검출 프로토타입, 실패 원인 규칙 기반 접근 검토, LLM 실패 원인 JSON→자연어 변환 |
+| 한*별 | 원판 데이터셋 구축·전처리, YOLO 버전·크기별 학습 비교, Grounding DINO + YOLO + CoTracker3 원판 중심 추론 파이프라인 |
+
+- **원본 저장소**: [TeamJerk5/Jerk5](https://github.com/TeamJerk5/Jerk5). 이 저장소는 원본을 포트폴리오용으로 정리한 것이며.
+- **라이선스**: 코드는 [MIT](LICENSE) (Copyright (c) 2026 Team Jerk5). NLF(가중치 비상업), SMPL-X, YOLO(AGPL-3.0), CoTracker3 등 외부 모델은 각자의 라이선스를 따릅니다.
+- **데이터**: 대한역도연맹(KWF) 공개 경기 영상에서 추출한 좌표 파생물이며, 비영리 연구·교육 목적에 한해 사용합니다. 클립은 익명 ID로 관리합니다([`docs/DATA_CARD.md`](docs/DATA_CARD.md)).
+- **참고문헌**: [`docs/REFERENCES.md`](docs/REFERENCES.md)
