@@ -45,13 +45,13 @@ Jerk5는 경기 영상에서 3D 스켈레톤 17점과 바벨 원판 중심 2점�
 
 | 이름 | 담당 |
 |---|---|
-| 정성령 (본인) | 통합 추론 파이프라인 오케스트레이션, Streamlit 웹 서비스<br>Cloudflare 고정 URL 배포, 좌표계 정합(초기판), YOLO 바벨 검출 검토 |
+| 정성령 (본인) | 통합 추론 파이프라인 오케스트레이션, Streamlit 웹 서비스<br>Cloudflare 고정 URL 배포 |
 | 한*범 (팀장) | NLF 3D 스켈레톤 추출, 19-node 정합·좌표 보정, SMPL-X 3D 메시 뷰어<br>HiCLR SSL + STGCN++ 5-fold 학습, backbone·feature 비교 실험 |
 | 김*식 | 경기 영상 메타데이터·PostgreSQL DB, GCS 저장 구조<br>실패 클립 조회·Gemini API 연동, IWF 규정 기반 프롬프트 |
 | 정*민 | 영상 데이터 수집, YOLO 바벨 검출 프로토타입<br>실패 원인 규칙 기반 접근 검토, 실패 원인 JSON의 자연어 변환 |
 | 한*별 | 원판 데이터셋 구축·전처리, YOLO 버전·크기별 학습 비교<br>Grounding DINO + YOLO + CoTracker3 원판 중심 추론 파이프라인 |
 
-원본 저장소는 [TeamJerk5/Jerk5](https://github.com/TeamJerk5/Jerk5)입니다. 이 저장소는 원본을 포트폴리오용으로 정리하고, 정성령의 초기 작업 코드를 [`prototype/`](prototype)에 더한 것입니다.
+원본 저장소는 [TeamJerk5/Jerk5](https://github.com/TeamJerk5/Jerk5)입니다. 이 저장소는 원본을 포트폴리오용으로 정리한 것입니다.
 
 ---
 
@@ -120,7 +120,7 @@ NLF가 함께 내는 SMPL-X 정점 10,475개를 gsplat(3D Gaussian Splatting)으
 
 - [목차로 돌아가기](#목차)
 
-팀 원본 README에 적힌 담당 범위 중 코드와 작업 기록으로 확인되는 내용만 적었습니다. 초기 코드는 [`prototype/`](prototype)에 모았습니다.
+팀 원본 README에 적힌 담당 범위 중 코드와 작업 기록으로 확인되는 내용만 적었습니다.
 
 ### 1. 통합 추론 파이프라인 오케스트레이션
 
@@ -131,15 +131,11 @@ NLF가 함께 내는 SMPL-X 정점 10,475개를 gsplat(3D Gaussian Splatting)으
 - STGCN++ 5개 fold를 하나씩 올려 softmax 확률을 평균하고, fold마다 GPU 메모리를 비웁니다.
 - 이 계약은 스켈레톤 백엔드를 NLF로 바꾼 최종 [`app/pipeline/orchestrate.py`](app/pipeline/orchestrate.py)에서도 그대로 쓰입니다.
 
-초기판: [`prototype/streamlit-app/pipeline/`](prototype/streamlit-app/pipeline)
-
 ### 2. Streamlit 웹 서비스
 
 - 첫 앱에서 촬영 가이드, 업로드, 경기 정보 입력, 판정 카드, 오버레이 재생·다운로드, fold별 확률과 단계별 소요 시간 표를 만들었습니다.
 - 분석마다 입력 영상, 중간 산출물, `result.json`을 `storage/job_<timestamp>_<id>/`에 모으는 구조를 만들었습니다.
 - 최종 앱 [`app/app.py`](app/app.py)는 이 화면 흐름과 저장 구조를 이어받아 확장한 것입니다.
-
-초기판: [`prototype/streamlit-app/app.py`](prototype/streamlit-app/app.py)
 
 ### 3. Cloudflare 고정 URL 배포
 
@@ -153,24 +149,6 @@ NLF가 함께 내는 SMPL-X 정점 10,475개를 gsplat(3D Gaussian Splatting)으
 
 코드: [`app/cloudflare-proxy/`](app/cloudflare-proxy)
 
-### 4. 스켈레톤–바벨 좌표계 정합 (초기판)
-
-바벨은 2D 픽셀 좌표, 스켈레톤은 정규화된 3D 좌표라 그대로는 한 그래프에 넣을 수 없습니다. 둘을 같은 좌표계로 맞추는 첫 버전을 만들었습니다.
-
-- 매 프레임 스켈레톤과 2D 관절 17쌍으로 닮음변환을 Umeyama 방법으로 구하고, Savitzky-Golay 필터로 시간축을 평활화했습니다.
-- 이 변환을 바벨 픽셀 좌표에 거꾸로 적용하고, 깊이는 같은 쪽 손목 z를 썼습니다.
-- 바벨이 강체라는 점을 이용해 두 원판 사이 거리의 변동계수를 품질 지표로 남겼습니다. Colab 실행 기록에 남은 204개 클립은 모두 프레임별 정합 성공률이 100%였습니다.
-- mmpose 없이 CPU·Colab에서도 돌도록 2D 관절 추출을 YOLOv8-Pose로 바꾼 버전과, GCS를 마운트해 클립을 일괄 처리하는 노트북을 만들었습니다.
-- 최종 [`merge_19node/`](merge_19node)는 이 단계를 어깨 너비 기반 배율 방식으로 바꾼 버전입니다(한\*범 구현).
-
-초기판: [`prototype/coordinate-alignment/`](prototype/coordinate-alignment)
-
-### 5. YOLO 바벨 검출 초기 검토
-
-- YOLO-World 제로샷 검출, Canny·Hough 직선 검출, Roboflow 공개 바벨 데이터셋 2종을 합친 YOLOv8s 미세조정을 비교했습니다.
-- 앱의 첫 바벨 단계로 YOLO26 프레임별 검출과 좌우 원판 배정을 만들었습니다. 이후 한\*별이 만든 YOLO + CoTracker3 4단계 파이프라인을 서브프로세스로 붙여 교체했습니다.
-
-초기판: [`prototype/barbell-detection/`](prototype/barbell-detection)
 
 ---
 
@@ -224,7 +202,6 @@ NLF가 함께 내는 SMPL-X 정점 10,475개를 gsplat(3D Gaussian Splatting)으
 ├── action_recognition/  STGCN++ — HiCLR SSL 사전학습 + 5-fold 학습·평가
 ├── service/mesh_gs_poc/ SMPL-X 정점 → gsplat 정면·측면 홀로그램 렌더
 ├── app/                 Streamlit 서비스 (pipeline/ 오케스트레이션, cloudflare-proxy/ 고정 URL)
-├── prototype/           정성령 초기 작업 (첫 Streamlit 앱, 좌표계 정합 초기판, 바벨 검출 검토)
 ├── docs/                실험 보고서 · 데이터 카드 · 참고문헌 · 데모 이미지 · 구조도
 ├── environment-jerk5.yml          학습용 conda 환경
 └── environment-jerk5-service.yml  서비스용 conda 환경
