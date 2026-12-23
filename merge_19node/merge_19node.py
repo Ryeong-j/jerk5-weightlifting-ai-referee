@@ -11,8 +11,11 @@ merge_19node.py — 17노드 skeleton + barbell → 19노드 skeleton npy 저장
     {out_dir}/skeleton_stgcn_*KNSF_day{N}_{NUM}.npy               (1, 3, T, 19, 1)
 
 지원 파이프라인 (--pose-format 으로 분기):
-    v7  : skel = day5_v5 (MotionAGFormer-S 3D),     pose = day5_v5 (COCO 2D)
-    NLF : skel = day5_v5_nlf (NLF 3D → m, root-rel), pose = day5_v5_nlf (H36M 2D)
+    v7  : skel = MotionAGFormer-S 3D,       pose = COCO 2D   (--pose-format coco)
+    NLF : skel = NLF 3D → m, root-relative, pose = H36M 2D   (--pose-format h36m, 기본)
+
+기본 경로: $JERK5_DATA_ROOT (미설정 시 <저장소>/data) 아래
+    skeleton_stgcn/, barbell/, keypoints_2d/ → skeleton_19node/
 
 사용 예:
     python merge_19node.py --pose-format h36m \
@@ -33,10 +36,13 @@ from barbell_alignment import (
     merge_skeleton_barbell,
 )
 
-DEFAULT_SKEL_DIR = r"C:\Users\<user>\HSB\Jerk5\day5_v5"
-DEFAULT_BARBELL_DIR = r"C:\Users\<user>\HSB\Jerk5\day5_v5\barbell_csv"
-DEFAULT_POSE2D_DIR = r"C:\Users\<user>\HSB\Jerk5\day5_v5\keypoints_2d"
-DEFAULT_OUT_DIR = r"C:\Users\<user>\HSB\Jerk5\day5_v5\skeleton_19node"
+# 기본 경로: 좌표 데이터셋 레이아웃(docs/DATA_CARD.md) 기준. JERK5_DATA_ROOT로 루트 변경.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get("JERK5_DATA_ROOT", os.path.join(PROJECT_ROOT, "data"))
+DEFAULT_SKEL_DIR = os.path.join(DATA_ROOT, "skeleton_stgcn")
+DEFAULT_BARBELL_DIR = os.path.join(DATA_ROOT, "barbell")
+DEFAULT_POSE2D_DIR = os.path.join(DATA_ROOT, "keypoints_2d")
+DEFAULT_OUT_DIR = os.path.join(DATA_ROOT, "skeleton_19node")
 
 
 def parse_args():

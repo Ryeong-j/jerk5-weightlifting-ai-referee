@@ -2,19 +2,18 @@
 config.py — 경로 / 상수 / 그래프 레이아웃.
 
 env var fallback:
-  JERK5_DATA_ROOT  data 디렉토리 (default: 19노드 dataset)
+  JERK5_DATA_ROOT  좌표 데이터셋 루트 (default: <저장소>/data, splits/cv5/*.csv 포함)
   JERK5_RUNS_DIR   학습 결과 저장 (default: ./runs)
 
 19노드 branch:
-  - DATA_ROOT default = data_v8_day5_v5_19node (19노드 splits)
   - H36M_GRAPH_LAYOUT = H36M_19NODE_GRAPH_LAYOUT (alias, 모든 코드가 자동 19노드 사용)
   - 17노드 layout은 H36M_17NODE_GRAPH_LAYOUT으로 별도 유지 (필요 시 reference)
 """
 import os
 
 # Paths (env var fallback)
-DATA_ROOT = os.environ.get("JERK5_DATA_ROOT",
-                            r"C:\Users\<user>\HSB\Jerk5\data_v8_day5_v5_19node")
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get("JERK5_DATA_ROOT", os.path.join(PROJECT_ROOT, "data"))
 RUNS_DIR  = os.environ.get("JERK5_RUNS_DIR",  os.path.abspath("./runs"))
 SPLITS_DIR  = os.path.join(DATA_ROOT, "splits")
 BY_LIFT_DIR = os.path.join(DATA_ROOT, "by_lift")

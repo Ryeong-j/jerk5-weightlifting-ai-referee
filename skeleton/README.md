@@ -38,7 +38,8 @@ skeleton/
 ```bash
 # NLF 추출 — clip 디렉토리 → skeleton/keypoints
 export JERK5_CHECKPOINTS_DIR=<NLF torchscript 디렉토리>
-python extract_full_nlf.py --out_dir <출력 디렉토리>
+python extract_full_nlf.py --raw_dir <mp4 디렉토리> --out_dir <출력 디렉토리>
+#   기본 경로: --raw_dir $JERK5_DATA_ROOT/raw_clips, --out_dir $JERK5_DATA_ROOT (미설정 시 <저장소>/data)
 #   옵션: --limit N (처음 N개), --keys KNSF_day1_001,... (특정 클립), --overwrite
 #   기본 동작: 출력이 이미 있으면 skip → resumable
 #

@@ -21,6 +21,8 @@ app/pipeline/prompts.py
 *.zip
 *.tar
 *.tar.gz
+# 좌표 데이터셋 기본 위치 (JERK5_DATA_ROOT 미설정 시)
+/data/
 
 # --- 학습 산출물 ---
 runs/

@@ -51,7 +51,7 @@ CSV 필수 컬럼: `clip_name, npy_path, label, success_fail` (+ 메타: `lift_t
 
 | 환경변수 | 기본값 | 설명 |
 |---|---|---|
-| `JERK5_DATA_ROOT` | (config.py) | 데이터 디렉토리. 로컬 환경에 맞게 override 권장 |
+| `JERK5_DATA_ROOT` | `../data` | 좌표 데이터셋 루트. 다른 위치에 두었으면 지정 |
 | `JERK5_RUNS_DIR` | `./runs` | 학습 결과 저장 |
 | `WANDB_API_KEY` | (없음) | 있으면 wandb 활성, 없으면 비활성 |
 
@@ -68,6 +68,13 @@ bash auto_nlf_ft_ramp.sh
 ```
 
 데이터 전처리부터 직접 하려면: `../merge_19node/`(19-node npy 생성) → `make_19node_splits.py` → `window_extract_19node.py` → `ssl/scripts/hiclr_pretrain_stgcnpp.py` → fine-tune.
+
+전처리 스크립트의 기본 경로입니다. 데이터 폴더는 `$JERK5_DATA_ROOT` 기준이고, `ssl/corpus/`는 이 폴더(`action_recognition/`) 기준입니다.
+
+| 스크립트 | 입력 | 출력 |
+|---|---|---|
+| `make_19node_splits.py` | `splits_17node/cv5/*.csv`<br>`skeleton_19node/` | `splits/cv5/*.csv` |
+| `window_extract_19node.py` | `skeleton_19node/` | `ssl/corpus/{prefix}_windows.npz` |
 
 ### 단일 실행
 

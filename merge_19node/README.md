@@ -58,4 +58,6 @@ python merge_19node.py \
 
 옵션: `--limit N`(첫 N개·디버그), `--keys KNSF_day1_001,...`(특정 clip만), `--overwrite`.
 
+경로 인자를 생략하면 `$JERK5_DATA_ROOT`(미설정 시 `<저장소>/data`) 아래의 `skeleton_stgcn/`, `barbell/`, `keypoints_2d/`를 읽고 `skeleton_19node/`에 씁니다. 좌표 데이터셋 레이아웃(`docs/DATA_CARD.md`)과 같습니다.
+
 추출된 19-node 데이터셋은 루트 README의 Google Drive 링크로 배포합니다(영상 미포함, `docs/DATA_CARD.md`).

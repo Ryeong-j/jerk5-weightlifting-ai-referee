@@ -1,23 +1,26 @@
 """
 window_extract_19node.py — 19노드 skeleton npy → SSL window corpus.
 
-기존 17노드 window_extract.py (code/gcn/ssl/scripts/window_extract.py)와 동일 로직.
+기존 17노드 window_extract.py와 동일 로직.
 V dimension 19로 일반화 (V=17 입력도 지원).
 
-input:  day5_v5/skeleton_19node/skeleton_stgcn_*.npy   (1, 3, T, 19, 1)
-output: code-stgcnpp-19node-wt/ssl/corpus/datav8_windows.npz   shape (N, 100, 19, 3)
-        + datav8_windows_meta.json, corpus_stats.json
+input:  $JERK5_DATA_ROOT/skeleton_19node/skeleton_stgcn_*.npy   (1, 3, T, 19, 1)
+output: action_recognition/ssl/corpus/{prefix}_windows.npz   shape (N, 100, 19, 3)
+        + {prefix}_windows_meta.json, {prefix}_corpus_stats.json
 
 merge_19node.py 실행 후에 돌려야 함.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
-DEFAULT_DATA_DIR = Path(r"C:\Users\<user>\HSB\Jerk5\day5_v5\skeleton_19node")
-DEFAULT_OUT_DIR = Path(r"C:\Users\<user>\HSB\Jerk5\code-stgcnpp-19node-wt\ssl\corpus")
+HERE = Path(__file__).resolve().parent                     # action_recognition/
+DATA_ROOT = Path(os.environ.get("JERK5_DATA_ROOT", HERE.parent / "data"))
+DEFAULT_DATA_DIR = DATA_ROOT / "skeleton_19node"
+DEFAULT_OUT_DIR = HERE / "ssl" / "corpus"                   # auto_nlf_ssl_ft.sh가 읽는 위치
 WINDOW = 100      # frame 길이 (1.67s @ 60fps)
 STRIDE = 32       # 50% overlap
 
@@ -25,7 +28,7 @@ STRIDE = 32       # 50% overlap
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", type=str, default=str(DEFAULT_DATA_DIR),
-                    help="skeleton_19node npy 디렉토리 (default: v7 day5_v5)")
+                    help="skeleton_19node npy 디렉토리 (default: $JERK5_DATA_ROOT/skeleton_19node)")
     ap.add_argument("--out-dir", type=str, default=str(DEFAULT_OUT_DIR))
     ap.add_argument("--prefix", type=str, default="datav8",
                     help="출력 파일 prefix. NLF는 'nlf' → nlf_windows.npz (v7 corpus 보존)")

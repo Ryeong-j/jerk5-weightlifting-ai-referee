@@ -258,14 +258,16 @@ streamlit run app.py --server.port 8502                # http://localhost:8502
 
 ### 학습 재현
 
+좌표 데이터셋을 저장소 루트의 `data/`에 풀면 경로를 따로 지정하지 않아도 됩니다. 다른 위치에 두었다면 `JERK5_DATA_ROOT`로 알려 줍니다.
+
 ```bash
 cd action_recognition
-export JERK5_DATA_ROOT=<좌표 데이터셋 경로>   # 선택: JERK5_RUNS_DIR, WANDB_API_KEY
+export JERK5_DATA_ROOT=<좌표 데이터셋 경로>   # 미설정 시 ../data, 선택: JERK5_RUNS_DIR, WANDB_API_KEY
 bash auto_nlf_ssl_ft.sh     # HiCLR SSL 사전학습 → fine-tune
 bash auto_nlf_ft_ramp.sh    # 최종 설정(elbow_amplify_ramp) fine-tune
 ```
 
-영상에서 직접 추출하려면 `skeleton/` → `barbell/` → `merge_19node/` 순서로 19-node 데이터를 만든 뒤 학습합니다.
+영상에서 직접 추출하려면 `skeleton/` → `barbell/` → `merge_19node/` 순서로 19-node 데이터를 만든 뒤 학습합니다. 각 스크립트의 기본 입출력 경로도 같은 `JERK5_DATA_ROOT` 아래 폴더(`skeleton_stgcn/`, `keypoints_2d/`, `barbell/`, `skeleton_19node/`)를 씁니다.
 
 ---
 

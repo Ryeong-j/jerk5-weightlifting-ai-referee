@@ -17,6 +17,8 @@ SMPL-X 정점(verts)은 app의 `pipeline/skeleton.py`(NLF in-process)가 생성�
 
 ## 사용
 
+`env.bat`은 `%USERPROFILE%\miniconda3`의 `jerk5-service` 환경과 VS 2022 Build Tools 기본 설치 경로를 씁니다. 위치가 다르면 `JERK5_CONDA_ROOT`(conda 설치 폴더), `JERK5_VCVARS`(`vcvars64.bat` 경로)로 지정합니다.
+
 ```powershell
 # 최초 1회: SMPL-X faces 추출 (모델 zip 경로 지정)
 env.bat extract_faces.py --zip <SMPL-X model zip> --out .

@@ -6,7 +6,7 @@ main.py — Jerk5 ST-GCN++ 학습 entry point.
   python main.py --lift clean_jerk --target-T 666 --batch-size 16 --cv 5 --cv-fold 0
 
 환경변수 (선택):
-  JERK5_DATA_ROOT   data 디렉토리 (default: ./data)
+  JERK5_DATA_ROOT   좌표 데이터셋 루트 (default: <저장소>/data)
   JERK5_RUNS_DIR    학습 결과 저장 (default: ./runs)
   WANDB_API_KEY     wandb 로그 (없으면 자동 비활성)
   WANDB_ENTITY      (default: jerk5)

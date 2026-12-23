@@ -22,7 +22,7 @@ export PATH="/usr/bin:/bin:$PATH"
 # 경로는 환경변수로 주입하거나(권장) 아래 기본값을 본인 환경에 맞게 수정하세요.
 JERK5="${JERK5_PY:-python}"                         # jerk5 conda env 의 python
 WORKTREE="$(cd "$(dirname "$0")" && pwd)"           # = 이 스크립트가 있는 action_recognition/
-NLF_DATA_ROOT="${JERK5_DATA_ROOT:-/path/to/nlf_19node_data}"
+NLF_DATA_ROOT="${JERK5_DATA_ROOT:-$WORKTREE/../data}"      # 좌표 데이터셋 루트 (splits/cv5 포함)
 NLF_CORPUS="$WORKTREE/ssl/corpus/nlf_windows.npz"
 SSL_TAG="19node_nlf_v1"
 SSL_CKPT="$WORKTREE/ssl/pretrained/hiclr_indomain_stgcnpp_${SSL_TAG}_final.pth"
@@ -55,7 +55,7 @@ fi
 
 if [ ! -f "$NLF_CORPUS" ]; then
     echo "[error] NLF SSL corpus not found: $NLF_CORPUS" >&2
-    echo "        먼저: python window_extract_19node.py --data-dir $NLF_DATA_ROOT/../day5_v5_nlf/skeleton_19node --prefix nlf" >&2
+    echo "        먼저: python window_extract_19node.py --data-dir $NLF_DATA_ROOT/skeleton_19node --prefix nlf" >&2
     exit 1
 fi
 

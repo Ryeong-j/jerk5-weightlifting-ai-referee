@@ -1,6 +1,7 @@
 """Full 1844-clip NLF skeleton extraction — single forward outputs 2D + 3D.
 
-Output layout (default: C:/Users/<user>/HSB/Jerk5/day5_v5_nlf/):
+Input:  $JERK5_DATA_ROOT/raw_clips/*.mp4  (default root: <repo>/data)
+Output layout (default: $JERK5_DATA_ROOT/):
     skeleton_stgcn/skeleton_stgcn_{clip_key}.npy   (1, 3, T, 17, 1) root-rel METERS
     keypoints_2d/keypoints_2d_{clip_key}.npy       (T, 17, 3) pixel xy + conf
     keypoints_3d_raw/keypoints_3d_raw_{clip_key}.npy (T, 17, 3) raw camera-space mm
@@ -29,12 +30,15 @@ import torch
 import torchvision  # noqa
 
 from config import (
+    PROJECT_ROOT,
     NLF_CHECKPOINT, NLF_SKELETON, NLF_DEFAULT_FOV_DEGREES,
     NLF_DETECTOR_THRESHOLD, NLF_INTERNAL_BATCH_SIZE, NLF_FRAME_BATCH,
 )
 
-DEFAULT_RAW_DIR = r"C:/Users/<user>/HSB/Jerk5/day5_v5/raw_clips"
-DEFAULT_OUT_DIR = r"C:/Users/<user>/HSB/Jerk5/day5_v5_nlf"
+# 기본 경로: JERK5_DATA_ROOT (미설정 시 <repo>/data). --raw_dir / --out_dir로 변경 가능.
+DATA_ROOT = os.environ.get("JERK5_DATA_ROOT", os.path.join(PROJECT_ROOT, "data"))
+DEFAULT_RAW_DIR = os.path.join(DATA_ROOT, "raw_clips")
+DEFAULT_OUT_DIR = DATA_ROOT
 
 # NLF empirically outputs camera-space mm.
 NLF_OUTPUT_UNIT_MM = 1000.0

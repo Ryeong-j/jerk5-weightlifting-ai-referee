@@ -1,11 +1,12 @@
 """
 make_19node_splits.py — 17노드 splits CSV를 19노드 path로 swap해 새 폴더로 저장.
 
-input:  data_v8_day5_v5/splits/cv5/{lift}_fold{k}_{split}.csv
-        - npy_path 컬럼: 'C:\\...\\day5_v5\\skeleton_stgcn_*.npy' (17노드)
-output: data_v8_day5_v5_19node/splits/cv5/{lift}_fold{k}_{split}.csv
-        - npy_path 컬럼: 'C:\\...\\day5_v5\\skeleton_19node\\skeleton_stgcn_*.npy' (19노드)
+input:  $JERK5_DATA_ROOT/splits_17node/cv5/{lift}_fold{k}_{split}.csv
+        - npy_path 컬럼: .../skeleton_stgcn/skeleton_stgcn_*.npy (17노드)
+output: $JERK5_DATA_ROOT/splits/cv5/{lift}_fold{k}_{split}.csv
+        - npy_path 컬럼: .../skeleton_19node/skeleton_stgcn_*.npy (19노드)
 
+JERK5_DATA_ROOT 기본값은 <저장소>/data (config.py와 동일).
 merge_19node.py 실행 후에 돌려야 npy_path가 실제 존재함 (--verify 옵션).
 """
 import argparse
@@ -15,9 +16,11 @@ import sys
 
 import pandas as pd
 
-SRC = r"C:\Users\<user>\HSB\Jerk5\data_v8_day5_v5\splits\cv5"
-DST = r"C:\Users\<user>\HSB\Jerk5\data_v8_day5_v5_19node\splits\cv5"
-NODE19_DIR = r"C:\Users\<user>\HSB\Jerk5\day5_v5\skeleton_19node"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get("JERK5_DATA_ROOT", os.path.join(PROJECT_ROOT, "data"))
+SRC = os.path.join(DATA_ROOT, "splits_17node", "cv5")
+DST = os.path.join(DATA_ROOT, "splits", "cv5")
+NODE19_DIR = os.path.join(DATA_ROOT, "skeleton_19node")
 
 
 def find_19node_path(clip_name):

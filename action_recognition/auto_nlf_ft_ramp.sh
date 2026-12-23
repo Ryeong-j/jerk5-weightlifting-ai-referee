@@ -12,7 +12,7 @@ export PATH="/usr/bin:/bin:$PATH"
 # 경로는 환경변수로 주입하거나(권장) 아래 기본값을 본인 환경에 맞게 수정하세요.
 JERK5="${JERK5_PY:-python}"                         # jerk5 conda env 의 python
 WORKTREE="$(cd "$(dirname "$0")" && pwd)"           # = 이 스크립트가 있는 action_recognition/
-NLF_DATA_ROOT="${JERK5_DATA_ROOT:-/path/to/nlf_19node_data}"
+NLF_DATA_ROOT="${JERK5_DATA_ROOT:-$WORKTREE/../data}"      # 좌표 데이터셋 루트 (splits/cv5 포함)
 SSL_CKPT="$WORKTREE/ssl/pretrained/hiclr_indomain_stgcnpp_19node_nlf_v1_final.pth"
 FT_TAG="19node_nlf_v1_ramp140_170"
 
