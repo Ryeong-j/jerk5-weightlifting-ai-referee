@@ -4,7 +4,7 @@
 # 목적: v7 "SSL + FT + C=5(elbow_amplify a')" best와 동일 recipe로 NLF 데이터를 태워
 #       NLF-SSL-a' vs v7-SSL-a' (apples-to-apples, 스켈레톤 소스만 isolate) 비교.
 #
-# v7 대비 차이 (사용자 승인 "comparable + AMP" — 속도용, 결과 영향 미미):
+# v7 대비 차이 (comparable + AMP — 속도용, 결과 영향 미미):
 #   - SSL: AMP(mixed precision) — fp16 연산, alg/hparam 불변 (~1.5~2x 가속)
 #   - SSL: num_workers>0 (augmentation 병렬화, persistent_workers로 Windows respawn 회피)
 #   - SSL: 140 epochs (v7 200ep 곡선상 ep120~140에 top1 final의 96~99% — downstream 무영향 예상)

@@ -4,7 +4,7 @@
 
 ## 개요
 
-- **모델**: STGCN++ — mmaction2 STGCN backbone에 PYSKL(*Duan et al., 2022, arXiv:2205.09443*) 구성을 적용. `gcn_adaptive='init'`(학습형 그래프 잔차), `gcn_with_res=True`, `tcn_type='mstcn'`(multi-scale dilated TCN). 약 1.38M params. 진입점 `model.STGCNPlusPlusClassifier`.
+- **모델**: STGCN++ — mmaction2 STGCN backbone에 PYSKL(Duan et al., 2022, arXiv:2205.09443) 구성을 적용. `gcn_adaptive='init'`(학습형 그래프 잔차), `gcn_with_res=True`, `tcn_type='mstcn'`(multi-scale dilated TCN). 약 1.38M params. 진입점 `model.STGCNPlusPlusClassifier`.
 - **입력**: 19-node(H36M 17-joint + barbell L/R 2) · C=5 — `(1, 5, T, 19, 1)`. 채널 = `[x, y, z, amplified_elbow_angle, elbow_angle_velocity]`.
 - **best config**: `length-policy stretch`, `target-T` 인상 333 / 용상 666, `batch-size 16`, `angle-mode elbow_amplify_ramp`(clamp-linear 140–170°), SSL pretrain → differential-LR fine-tune(head 1e-3 / backbone 1e-4, `--backbone-lr-ratio 0.1`).
 - **결정성**: `cudnn.deterministic=True` + worker-safe seeding으로 `--num-workers`와 무관하게 비트단위 재현.
