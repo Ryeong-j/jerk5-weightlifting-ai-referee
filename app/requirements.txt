@@ -14,5 +14,5 @@ ultralytics>=8.3        # barbell (YOLO + CoTracker3)
 google-genai>=1.0       # 실패 브리핑 (Gemini 3.5 Flash, native video input)
 
 # torch / torchvision 은 jerk5-service 에 이미 설치(cu124). NLF torchscript +
-# STGCN++(code-stgcnpp-19node-wt) 추론에 사용. mesh 렌더(gsplat)는
+# STGCN++(action_recognition/) 추론에 사용. mesh 렌더(gsplat)는
 # ../service/mesh_gs_poc/env.bat 의 빌드 환경을 그대로 쓴다.

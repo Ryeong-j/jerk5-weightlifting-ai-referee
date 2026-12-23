@@ -6,10 +6,10 @@ STGCN++ kwargs (gcn_adaptive='init', gcn_with_res=True, tcn_type='mstcn')로 설
 ckpt는 STGCNPlusPlusClassifier.backbone에 바로 load 가능한 형식으로 저장 ("backbone" key).
 
 Input:
-  - data_v8 SSL windows: code/gcn/ssl/corpus/datav8_windows.npz
+  - SSL windows: action_recognition/ssl/corpus/datav8_windows.npz (--npz로 변경, window_extract_19node.py 출력)
 Output:
-  - code/gcn/ssl/pretrained/hiclr_indomain_stgcnpp_<tag>_ep*.pth
-  - code/gcn/ssl/pretrained/hiclr_indomain_stgcnpp_<tag>_final.pth
+  - action_recognition/ssl/pretrained/hiclr_indomain_stgcnpp_<tag>_ep*.pth
+  - action_recognition/ssl/pretrained/hiclr_indomain_stgcnpp_<tag>_final.pth
     (FT 시 main.py --pretrained-backbone <final.pth>)
 
 usage:

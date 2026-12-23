@@ -4,7 +4,7 @@ pipeline/config.py — 런타임이 실제로 import 하는 상수만 둔다.
 판정 백엔드 경로(NLF/GCN ckpt)·채널·각도 설정의 단일 출처는 configs/paths.py
 (GCN_*) 다. 과거 팀 C=3 classifier 의 ckpt_pattern / CHECKPOINTS_DIR /
 LABEL_NAMES / 19-node graph 상수는 NLF C=5 a' 백엔드로 교체되며 모두 제거했다
-(19-node graph 정본은 code-stgcnpp-19node-wt). 여기 남은 건 app.py /
+(19-node graph 정본은 action_recognition/config.py). 여기 남은 건 app.py /
 orchestrate.py / llm_analysis.py 가 실제로 쓰는 것뿐이다.
 """
 import os

@@ -32,7 +32,7 @@ SSL_WORKERS=4          # probe로 확정 (persistent_workers=True)
 
 cd "$WORKTREE"
 
-# --- NLF data routing: config.py가 JERK5_DATA_ROOT 읽음 (split csv → day5_v5_nlf 스켈레톤) ---
+# --- NLF data routing: config.py가 JERK5_DATA_ROOT 읽음 (split csv → skeleton_19node npy) ---
 export JERK5_DATA_ROOT="$NLF_DATA_ROOT"
 
 # --- wandb (FT 단계용; SSL 스크립트는 json 로깅만) ---
